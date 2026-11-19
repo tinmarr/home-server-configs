@@ -1,0 +1,26 @@
+services:
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    container_name: hermes
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    ports:
+      - ${IP}:8642:8642 # Gateway API
+      - ${IP}:9119:9119 # Dashboard
+    volumes:
+      - "${HOME}/sentry/hermes:/opt/data"
+    env_file: 
+      - .env
+    environment:
+      HERMES_DASHBOARD: "1"
+      PUID: 1000
+      PGID: 100
+      # Uncomment to forward credentials from the shell or Compose .env file.
+      # ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      # OPENAI_API_KEY: ${OPENAI_API_KEY}
+      # TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: "2.0"

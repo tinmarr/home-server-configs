@@ -3,10 +3,14 @@
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
 { config, lib, pkgs, ... }:
+# Uncomment for unstable pkgs
 let unstable = import <nixpkgs-unstable> {
   config = config.nixpkgs.config;
 };
 in
+#let
+#  master = import (fetchTarball "https://github.com/NixOS/nixpkgs/tarball/master") {};
+#in
 {
   imports =
     [ # Include the results of the hardware scan.
@@ -30,6 +34,7 @@ in
   };
 
   systemd.enableEmergencyMode = false;
+  boot.initrd.systemd.network.wait-online.enable = false;
 
   systemd.targets = {
     sleep.enable = false;
@@ -38,8 +43,9 @@ in
     hybrid-sleep.enable = false;
   };
 
-  powerManagement.enable = true;
-  services.tlp.enable = true;
+  powerManagement.enable = false;
+  powerManagement.powertop.enable = false;
+  services.tlp.enable = false;
 
   system.autoUpgrade = {
     enable = true;
@@ -74,6 +80,9 @@ in
         DHCP = false;
         IPv6AcceptRA = true;
       };
+      # OTBR's own router advertisement is not installed as a host route.
+      # Return traffic from Thread devices must go back to the LAN.
+      routes = [ { Destination = "fd17:be6:7810:de42::/64"; } ];
     };
   };
 
@@ -97,7 +106,6 @@ in
     linger = true;
   };
 
-  powerManagement.powertop.enable = true;
 
   environment.localBinInPath = true;
   programs.fish.enable = true;
@@ -229,23 +237,38 @@ in
     };
   };
 
+  # tailscale
+  services.tailscale = {
+    enable = true;
+    extraSetFlags = [
+      "--advertise-exit-node"
+    ];
+  };
+  systemd.services.tailscaled.serviceConfig.Environment = [
+    "TS_DEBUG_FIREWALL_MODE=nftables"
+  ];
+
   # Open ports in the firewall.
   networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [ 
       80 443 # web
-      22 # ssh
       21027 22000 # syncthing
     ];
     allowedUDPPorts = [ 
       22000 # syncthing
+      config.services.tailscale.port
     ];
     extraInputRules = ''
       ip saddr 192.168.0.0/24 accept
       ip saddr 172.16.0.0/12 accept
+      # Let OTBR answer IPv6 mDNS discovery from devices on the LAN.
+      iifname "eno1" ip6 daddr ff02::fb udp dport 5353 accept
     '';
+    trustedInterfaces = [ config.services.tailscale.interfaceName ];
   };
+
 
   # Copy the NixOS configuration file and link it from the resulting system
   # (/run/current-system/configuration.nix). This is useful in case you
@@ -272,4 +295,3 @@ in
   system.stateVersion = "26.05"; # Did you read the comment?
 
 }
-

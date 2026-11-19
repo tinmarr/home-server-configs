@@ -67,12 +67,13 @@
   } ];
 
   systemd.services.hdparm-spindown = {
-    description = "Configure HDD spindown timeouts";
+    description = "Configure HDD standby timeouts";
     wantedBy = [ "multi-user.target" ];
 
-    # 1-240 = multiples of 5s
-    # 241-251 = multiples 30 mins
+    # -S 0 disables automatic standby; 1-240 are multiples of 5 seconds.
     script = ''
+      ${pkgs.hdparm}/bin/hdparm -S 0 /dev/disk/by-id/ata-WDC_WD2001FASS-00U0B0_WD-WMAUR0384216
+      ${pkgs.hdparm}/bin/hdparm -S 0 /dev/disk/by-id/ata-WDC_WD2001FASS-00U0B0_WD-WMAUR0387312
       ${pkgs.hdparm}/bin/hdparm -S 120 /dev/disk/by-id/ata-ST1000NM0053-1C1173_Z1W3DBQG
       '';
 
