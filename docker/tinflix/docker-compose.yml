@@ -12,7 +12,7 @@ services:
       - WEBUI_PORT=9091
     volumes:
       - ./qbit-config:/config
-      - /srv/storage/qbit_downloads:/downloads
+      - /srv/storage/qbit_downloads:/data/qbit_downloads
     network_mode: service:wireguard
     # ports: # exposed through wireguard
     #   - 9091:9091
@@ -24,6 +24,28 @@ services:
       - homepage.name=qBittorrent
       - homepage.href=/qbit
       - homepage.icon=qbittorrent
+
+  qui:
+    image: ghcr.io/autobrr/qui:latest
+    container_name: qui
+    depends_on:
+      - qbit
+    environment:
+      - PUID=1000
+      - PGID=100
+      - TZ=America/Montreal
+      - QUI__BASE_URL=/qui/
+    volumes:
+      - ./qui-config:/config
+      - /srv/storage/qbit_downloads:/data/qbit_downloads:ro
+    ports:
+      - "${IP:-127.0.0.1}:7476:7476"
+    restart: unless-stopped
+    labels:
+      - homepage.group=Tinflix
+      - homepage.name=qui
+      - homepage.href=/qui/
+      - homepage.icon=qui
 
   wireguard:
     image: lscr.io/linuxserver/wireguard:latest
@@ -80,8 +102,9 @@ services:
       - TZ=America/Montreal
     volumes:
       - ./radarr-config:/config
-      - /srv/storage/movies:/movies
-      - /srv/storage/qbit_downloads:/downloads
+      - /srv/storage:/data
+    tmpfs:
+      - /data/photos
     ports:
       - ${IP}:7878:7878
     restart: unless-stopped
@@ -100,8 +123,9 @@ services:
       - TZ=America/Montreal
     volumes:
       - ./sonarr-config:/config
-      - /srv/storage/tv:/tv
-      - /srv/storage/qbit_downloads:/downloads
+      - /srv/storage:/data
+    tmpfs:
+      - /data/photos
     ports:
       - ${IP}:8989:8989
     restart: unless-stopped
